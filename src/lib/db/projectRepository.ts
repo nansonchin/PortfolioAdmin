@@ -1,5 +1,6 @@
 import {
   AdminProject,
+  DeletedProject,
   ProjectArchitectureSection,
   ProjectBasic,
   ProjectCover,
@@ -27,6 +28,7 @@ export async function listProjects(): Promise<AdminProject[]> {
   const { data, error } = await getSupabase()
     .from("projects")
     .select("*")
+    .neq("status", "deleted")
     .order("sort_order", { ascending: true })
     .returns<ProjectRow[]>();
   if (error) {
@@ -45,6 +47,7 @@ export async function updateProjectFlags(
     .update(patch)
     .eq("id", id)
     .select("*")
+    .neq("status", "deleted")
     .maybeSingle<ProjectRow>();
 
   if (error) {
@@ -59,6 +62,7 @@ export async function getProjectById(id: string): Promise<AdminProject | null> {
     .from("projects")
     .select("*")
     .eq("id", id)
+    .neq("status", "deleted")
     .maybeSingle<ProjectRow>();
 
   if (error) {
@@ -84,6 +88,7 @@ export async function updateProjectBasic(
     .update(basicToRowPatch(input))
     .eq("id", id)
     .select("*")
+    .neq("status", "deleted")
     .maybeSingle<ProjectRow>();
 
   if (error) {
@@ -227,7 +232,100 @@ export async function createProject(
 
   if (error) {
     // if (error.code === "23505") throw new DuplicateSlugError();
+    if (error.code === "23505") {
+      const { data: deleted } = await supabase
+        .from("projects")
+        .select("id")
+        .eq("status", "deleted")
+        .or(`id.eq.${project.id},slug.eq.${project.slug}`)
+        .limit(1);
+
+      if (deleted && deleted.length > 0) {
+        throw new DeletedProjectExistsError();
+      }
+      throw new DuplicateSlugError();
+    }
     throw new Error(`Failed to add project：${error.message}`);
   }
   return rowToProject(data);
 }
+
+export class DeletedProjectExistsError extends Error {
+  constructor() {
+    super("A deleted project already use this name");
+    this.name = "DeletedProjectExistsError";
+  }
+}
+
+export async function listDeletedProjects(): Promise<DeletedProject[]> {
+   const { data, error } = await getSupabase()
+    .from("projects")
+    .select("id, slug, title, year, category, deleted_at")
+    .eq("status", "deleted")
+    .order("deleted_at", { ascending: false })
+    .returns<
+      {
+        id: string;
+        slug: string;
+        title: string;
+        year: number;
+        category: string;
+        deleted_at: string;
+      }[]
+    >();
+
+  if (error) {
+    throw new Error(`Failed to read the deleted projects ${error.message}`);
+  }
+  return data.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    year: row.year,
+    category: row.category,
+    deletedAt: row.deleted_at,
+  }));
+}
+
+export async function countDeletedProjects():Promise<number>{
+  const {count,error}= await getSupabase().from("projects").select("id",{count:"exact",head:true}).eq("status","deleted")
+
+  if(error){
+    throw new Error(`Failed to read the amount of deleted projects: ${error.message}`)
+  }
+
+  return count ?? 0
+}
+
+export async function softDeleteProject(id: string): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from("projects")
+    .update({ status: "deleted", deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .neq("status", "deleted")
+    .select("id")
+    .maybeSingle<{ id: string }>();
+
+  if (error) {
+    throw new Error(`Failed to delete project：${error.message}`);
+  }
+
+  return data !== null;
+}
+
+export async function restoreProject(id:string):Promise<boolean>{
+  const { data, error } = await getSupabase()
+    .from("projects")
+    .update({ status: "draft", deleted_at: null })
+    .eq("id", id)
+    .eq("status", "deleted")
+    .select("id")
+    .maybeSingle<{ id: string }>();
+    
+    if(error){
+      throw new Error(`Failed to restore Project : ${error.message}`)
+    }
+
+    return data!=null
+}
+
