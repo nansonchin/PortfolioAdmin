@@ -167,7 +167,7 @@ export default function ProjectTable({
               </tr>
             </thead>
             <tbody>
-              {visibleItems.map((item) => {
+              {visibleItems.map((item,index) => {
                 const saving = savingIds.has(item.id);
 
                 return (
@@ -176,7 +176,7 @@ export default function ProjectTable({
                     className="border-b border-line/60 transition hover:bg-gold/5"
                   >
                     <td className="hud-label py-3 pr-4 text-gold-dim">
-                      {String(item.sortOrder + 1).padStart(2, "0")}
+                      {String(index + 1).padStart(2, "0")}
                     </td>
 
                     <td className="py-3 pr-4">

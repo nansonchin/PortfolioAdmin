@@ -22,6 +22,7 @@ import {
 } from "./projectMapper";
 import { NewProjectInput } from "../validation/newProject";
 import { buildNewProject } from "../projects/newProject";
+import { compareByRecent } from "../projects/sort";
 
 export async function listProjects(): Promise<AdminProject[]> {
   const { data, error } = await getSupabase()
@@ -33,7 +34,7 @@ export async function listProjects(): Promise<AdminProject[]> {
     throw new Error(`Failed to read thedata : ${error.message}`);
   }
 
-  return data.map(rowToProject);
+  return data.map(rowToProject).sort(compareByRecent);
 }
 
 export async function updateProjectFlags(

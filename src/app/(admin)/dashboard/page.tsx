@@ -73,10 +73,10 @@ export default async function DashboardPage() {
 
         <Panel title="Projects" tag={`${projects.length} total`} className="lg:col-span-3">
           <ul className="divide-y divide-line">
-            {projects.map((project) => (
+            {projects.map((project,index) => (
               <li key={project.id} className="flex items-center gap-4 py-3">
                 <span className="hud-label w-8 text-gold-dim">
-                  {String(project.sortOrder + 1).padStart(2, "0")}
+                  {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="flex-1 text-paper">{project.title}</span>
                 <span className="hud-label text-muted">{project.year}</span>

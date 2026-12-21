@@ -38,9 +38,11 @@ export type ProjectRow = {
   sort_order: number;
   created_at: string;
   updated_at: string;
+  deleted_at: string | null;
+  published_at: string | null;
 };
 
-export type ProjectRowInput = Omit<ProjectRow, "created_at" | "updated_at">;
+export type ProjectRowInput = Omit<ProjectRow, "created_at" | "updated_at" |"deleted_at" |"published_at">;
 
 export function rowToProject(row: ProjectRow): AdminProject {
   return {
@@ -66,6 +68,7 @@ export function rowToProject(row: ProjectRow): AdminProject {
     architecture: row.architecture ?? undefined,
     status: row.status,
     sortOrder: row.sort_order,
+    publishedAt:row.published_at?? undefined
   };
 }
 

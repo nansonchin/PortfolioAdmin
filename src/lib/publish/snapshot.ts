@@ -3,6 +3,7 @@ import { isStorageKey } from "../imageRef";
 import { Language, ProjectTranslation } from "@/types/translation";
 import { buildTranslationMap } from "./translation";
 import { SiteSnapshot } from "./site";
+import { compareByRecent } from "../projects/sort";
 
 export type PortfolioSnapshot = {
   version: 1;
@@ -65,7 +66,7 @@ export function buildSnapshot(
 ): PortfolioSnapshot {
   const published = projects
     .filter((project) => project.status === "published")
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .sort(compareByRecent)
 
   const translations: PortfolioSnapshot["translations"] = {};
   for (const lang of Object.keys(rawTranslations) as Language[]) {

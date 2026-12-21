@@ -61,6 +61,7 @@ export type ProjectStatus = "draft" | "published";
 export interface AdminProject extends Project {
   status: ProjectStatus;
   sortOrder: number;
+  publishedAt?:string;
 }
 
 export type ProjectFlagsPatch = Partial<Pick<AdminProject, "featured" | "status">>
